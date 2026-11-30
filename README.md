@@ -2,7 +2,7 @@
 
 [Omnigent](https://github.com/omnigent-ai/omnigent) is a metaharness for working with and orchestrating any harness and providers. Polly is one ready-made Omnigent configuration for pull-request review: it hands a PR to one or more reviewer agents and merges their findings into a single comment.
 
-This workshop's prepared setup runs Polly with Claude Code and Codex through the Neon AI Gateway, reviewing a PR on Notebin, a small notes app with a planted bug in a CSV export. You'll:
+This workshop's prepared setup runs Polly with Claude Code (`auto` mode), Codex (`yolo` mode), and Google Antigravity CLI (`agy` via `asyncio.subprocess` in `--mode auto`) through the Neon AI Gateway (with optional direct `GEMINI_API_KEY` for `agy`), reviewing a PR on Notebin, a small notes app with a planted bug in a CSV export. You'll:
 
 1. Run Polly's review in GitHub Actions.
 2. Change the review focus and models with small config edits.
@@ -44,7 +44,7 @@ Approval takes time, so request credits before anything else: follow [Get Neon c
 | `NEON_AI_GATEWAY_BASE_URL` | The gateway host from the snippet, with no path such as `/anthropic` or `/v1`. It isn't your database connection string. | `https://br-<name>-api.ai.<cell>.<region>.aws.neon.tech` |
 | `NEON_AI_GATEWAY_TOKEN` | The token from the snippet. | `nt_live_…` (yours is longer) |
 
-GitHub won't show a secret again after you save it. [providers/configure.py](providers/configure.py#L13-L16) appends `/anthropic` for Claude and `/openai/v1` for Codex.
+GitHub won't show a secret again after you save it. [providers/configure.py](providers/configure.py#L16-L19) appends `/anthropic` for Claude and `/openai/v1` for Codex; [providers/agy_reviewer.py](providers/agy_reviewer.py) runs `agy` via `asyncio.subprocess` in `--mode auto` with a loopback proxy that translates `x-goog-api-key` to Neon's Bearer auth against `/gemini` (or uses `GEMINI_API_KEY` directly if set).
 
 ### 5. Open your first PR
 
@@ -57,12 +57,12 @@ Check the line under the PR title: it should read `… wants to merge … into m
 
 ### 6. Change the review focus and model
 
-Polly coordinates the review on `polly_model`. Each reviewer does the reviewing on its own `model`. By default, Claude Code and Codex both review every PR, and their findings arrive in one comment.
+Polly coordinates the review on `polly_model`. Each reviewer does the reviewing on its own `model`. By default, Claude Code (`auto` mode), Codex (`yolo` mode), and `agy` (`--mode auto` via `asyncio.subprocess`) all review every PR, and their findings arrive in one comment.
 
 Reviews load their settings from `main`, not from the PR branch. For each edit: open the file on `main`, click the pencil (**Edit this file**), make the change, click **Commit changes…**, choose **Commit directly to the `main` branch**, and confirm.
 
-1. Change [the review focus](.github/workflows/review.yml#L69-L72). Write your own, or comment out the current `focus=` line and uncomment the suggested one.
-2. In [providers/models.yaml](providers/models.yaml#L9), change the **Claude Code reviewer** on line 9, not `polly_model` on line 7:
+1. Change [the review focus](.github/workflows/review.yml). Write your own, or comment out the current `focus=` line and uncomment the suggested one.
+2. In [providers/models.yaml](providers/models.yaml#L12), change the **Claude Code reviewer** on line 12, not `polly_model` on line 10:
 
 ```yaml
 # before
@@ -71,9 +71,9 @@ Reviews load their settings from `main`, not from the PR branch. For each edit: 
     - {agent: claude_code, model: claude-opus-5-5}
 ```
 
-   You can pick another Claude model from the [Neon AI Gateway model list](https://neon.com/docs/ai-gateway/models) instead. Claude Code reviewers need a Claude model; Codex reviewers need an OpenAI model such as `gpt-6-1-sol`. Neon model names use dashes.
+   You can pick another Claude model from the [Neon AI Gateway model list](https://neon.com/docs/ai-gateway/models) instead. Claude Code reviewers need a Claude model; Codex reviewers need an OpenAI model such as `gpt-6-1-sol`; `agy` reviewers need a Gemini model such as `gemini-4-carbon-high`. Neon model names use dashes.
 
-3. On your PR, click **Close pull request** (don't merge), then **Reopen pull request**. In the new run's **Summary**, check for `Reviewers: claude-opus-5-5, gpt-6-1-sol`. Wait for the new review comment before continuing.
+3. On your PR, click **Close pull request** (don't merge), then **Reopen pull request**. In the new run's **Summary**, check for `Reviewers: claude-opus-5-5, gpt-6-1-sol, gemini-4-carbon-high`. Wait for the new review comment before continuing.
 
 ### 7. Ask for a repair
 
@@ -189,4 +189,4 @@ Open a same-repository PR; Polly will review its diff and post a comment. Commen
 
 ## Other providers
 
-This workshop uses the Neon AI Gateway only. To try another provider, edit [providers/configure.py](providers/configure.py): replace the Neon presence check and `host` on lines 9–11, point the `anthropic` and `openai` `base_url` values at an Anthropic Messages endpoint and an OpenAI Responses endpoint, and set `key` to `env:YOUR_SECRET_NAME`. In both workflows, pass that secret instead of `NEON_AI_GATEWAY_TOKEN` and update the secret checks, then set model names your provider accepts in [providers/models.yaml](providers/models.yaml). We haven't tested other providers.
+This workshop uses the Neon AI Gateway by default (with optional `GEMINI_API_KEY` for `agy`). To try another provider, edit [providers/configure.py](providers/configure.py): replace the Neon presence check and `host`, point the `anthropic` and `openai` `base_url` values at an Anthropic Messages endpoint and an OpenAI Responses endpoint, and set `key` to `env:YOUR_SECRET_NAME`. For `agy`, set `GEMINI_API_KEY` (and optionally `GOOGLE_GEMINI_BASE_URL`) or update [providers/agy_reviewer.py](providers/agy_reviewer.py). In both workflows, pass your secret instead of `NEON_AI_GATEWAY_TOKEN` and update the secret checks, then set model names your provider accepts in [providers/models.yaml](providers/models.yaml). We haven't tested other providers.
