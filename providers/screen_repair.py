@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 CREDENTIALS = ('ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY',
-               'DATABRICKS_TOKEN', 'NEON_AI_GATEWAY_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN')
+               'DATABRICKS_TOKEN', 'NEON_AI_GATEWAY_TOKEN', 'GEMINI_API_KEY', 'GH_TOKEN', 'GITHUB_TOKEN')
 
 
 def safe_path(root, name):

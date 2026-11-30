@@ -1,6 +1,9 @@
 # Edit on main, then close and reopen the PR.
 # polly / polly_model: the coordinator. It hands out the review and merges the findings; it reviews nothing itself.
-# reviewers: the agents that review, each with its own model. Remove a line for a single review.
+# reviewers: the agents that review, each with its own model. Remove a line for fewer reviewers.
+#   - claude_code runs in auto mode (--permission-mode auto)
+#   - codex runs in yolo mode (--dangerously-bypass-approvals-and-sandbox)
+#   - agy runs via asyncio.subprocess in auto mode (--mode auto)
 # /repair uses the first reviewer.
 neon:
   polly: claude-sdk
@@ -8,3 +11,4 @@ neon:
   reviewers:
     - {agent: claude_code, model: claude-sonnet-5-5}
     - {agent: codex, model: gpt-6-1-sol}
+    - {agent: agy, model: gemini-4-carbon-high}

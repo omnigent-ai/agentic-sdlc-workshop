@@ -10,7 +10,7 @@ import yaml
 from sqlalchemy import create_engine, select
 from omnigent.db.db_models import SqlAgent, SqlConversation, SqlConversationLabel, SqlConversationMetadata
 
-HARNESSES = {"claude-sdk", "claude-native", "codex-native"}
+HARNESSES = {"claude-sdk", "claude-native", "codex-native", "antigravity-native", "agy-subprocess"}
 
 
 def safe(value):
@@ -44,7 +44,7 @@ def bound_harness(artifacts, key, subagent=None):
 def screened_json(row):
     message = json.dumps(row, sort_keys=True)
     for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
-                "DATABRICKS_TOKEN", "NEON_AI_GATEWAY_TOKEN"):
+                "DATABRICKS_TOKEN", "NEON_AI_GATEWAY_TOKEN", "GEMINI_API_KEY"):
         credential = os.getenv(key)
         if credential and credential in message:
             raise SystemExit("Refusing credential-bearing runtime metadata")
@@ -83,6 +83,31 @@ def report(root):
                     count += 1
         finally:
             engine.dispose()
+    resolved_root = Path(root).resolve()
+    for agy_log in Path(root).glob("agy-sessions.jsonl"):
+        if agy_log.is_symlink() or not agy_log.resolve().is_relative_to(resolved_root):
+            raise SystemExit("Unsafe agy session metadata path")
+        for line in agy_log.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            executor = record.get("bound_executor_harness")
+            harness = record.get("harness")
+            print("Runtime session: " + screened_json({
+                "session": safe(record.get("session")),
+                "parent": safe(record.get("parent")),
+                "agent_id": safe(record.get("agent_id")),
+                "agent_name": safe(record.get("agent_name")),
+                "reviewer": safe(record.get("reviewer")),
+                "bound_executor_harness": executor if executor in HARNESSES else None,
+                "harness": harness if harness in HARNESSES else None,
+                "mode": safe(record.get("mode")),
+                "claude_native_bridge_bound": bool(record.get("claude_native_bridge_bound", False)),
+                "selected_model": safe(record.get("selected_model")),
+                "reported_model": safe(record.get("reported_model")),
+                "inference_model": safe(record.get("inference_model")),
+            }))
+            count += 1
     if not count:
         print("Runtime session evidence unavailable; no native success established")
 
